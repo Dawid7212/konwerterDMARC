@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KonwerterDMARC</title>
+</head>
+<body>
+    <input type="file" id ="Pliki" accept=".xml , .zip" multiple/>
+    <div id ="poleTestowe"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        document.getElementById('Pliki').addEventListener('change', function(event) {
+            const files = event.target.files;
+            
+            
+
+            
+                for (let x = 0; x < files.length; x++){
+                    const file = files[x];
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const zawartoscPliku = e.target.result; 
+                        const parser = new DOMParser();
+                        const postacZTagami = parser.parseFromString(zawartoscPliku, "application/xml");
+
+                        const begin = postacZTagami.getElementsByTagName('begin')[0]?.textContent || "";
+                        const end = postacZTagami.getElementsByTagName('end')[0]?.textContent || "";
+                        const dataPoczatek = new Date (parseInt(begin) * 1000).toLocaleString();
+                        const dataKoniec = new Date (parseInt(end) * 1000).toLocaleString();
+
+                        const politykaDMARC = postacZTagami.getElementsByTagName('policy_published')[0];
+                        const nazwaDomeny = politykaDMARC?.getElementsByTagName('domain')[0]?.textContent || "";
+                        const adkim = politykaDMARC?.getElementsByTagName('adkim')[0]?.textContent || "";
+                        const aspf = politykaDMARC?.getElementsByTagName('aspf')[0]?.textContent || "";
+                        const politykaDomenyG = politykaDMARC?.getElementsByTagName('p')[0]?.textContent || "";
+                        const politykaDomenyS = politykaDMARC?.getElementsByTagName('sp')[0]?.textContent || "";
+                        const procent = politykaDMARC?.getElementsByTagName('pct')[0]?.textContent || "";
+                        const np = politykaDMARC?.getElementsByTagName('np')[0]?.textContent || "";
+
+                        const records = postacZTagami.getElementsByTagName('record');
+                        const tekstNaStronie = document.getElementById("poleTestowe");
+                        tekstNaStronie.innerHTML += "Raport nr : "+ x + "   nazwa: "+ file.name +"<br/>";
+                        tekstNaStronie.innerHTML += "Liczba rekordów:"+records.length+"<br/>";
+                        
+                        const daneLiczbaWyslanychWiadomosci = [];
+                        for (let i = 0; i< records.length; i ++){
+                            const record = records[i];
+                            const adresIP = record.getElementsByTagName('source_ip')[0]?.textContent || "";
+                            const liczbaWyslanychWiadomosci = record.getElementsByTagName('count')[0]?.textContent || "";
+                            const auth_results = record.getElementsByTagName('auth_result')[0];
+                            const spf = auth_results?.getElementsByTagName('spf')[0].getElementsByTagName('result')[0]?.textContent || "";
+                            const dkim = auth_results?.getElementsByTagName('dkim')[0].getElementsByTagName('result')[0]?.textContent || "";
+                            daneLiczbaWyslanychWiadomosci.push({adresIP, liczbaWyslanychWiadomosci, spf, dkim});
+                            
+                        }
+                        tekstNaStronie.innerHTML += "Data rozpoczęcia raportu : "+dataPoczatek+"<br/>";
+                        tekstNaStronie.innerHTML += "Data zakończenia raportu : "+dataKoniec+"<br/><br/>";
+
+                        tekstNaStronie.innerHTML += "Polityka DMARC:<br/>";
+                        tekstNaStronie.innerHTML += "Nazwa domeny: "+ nazwaDomeny+"<br/>";
+                        tekstNaStronie.innerHTML += "Tryb dopasowania dkim: "+ adkim+"<br/>";
+                        tekstNaStronie.innerHTML += "Tryb dopasowania spf: "+ aspf+"<br/>";
+                        tekstNaStronie.innerHTML += "Polityka głównej domeny: "+politykaDomenyG +"<br/>";
+                        tekstNaStronie.innerHTML += "Polityka subdomeny: "+ politykaDomenyS+"<br/>";
+                        tekstNaStronie.innerHTML += "Procent wiadomości objętych polityką: "+ procent+"<br/>";
+                        tekstNaStronie.innerHTML += "Polityka nieistniejących domen: "+ np +"<br/><br/>";
+                        
+
+                        for(let record = 0; record< records.length; record ++){
+                            tekstNaStronie.innerHTML += "Dane rekordu nr:"+(record)+"<br/>";
+                            const rekord = daneLiczbaWyslanychWiadomosci[record];
+                            tekstNaStronie.innerHTML += "Adres z którego nadawano:"+rekord.adresIP+"<br/>";
+                            tekstNaStronie.innerHTML += "Liczba wysłanych wiadomości:"+rekord.liczbaWyslanychWiadomosci+"<br/>";
+                            tekstNaStronie.innerHTML += "Wynik autoryzacji spf:"+rekord.spf+"<br/>";
+                            tekstNaStronie.innerHTML += "Wynik autoryzacji dkim:"+rekord.dkim+"<br/><br/>";
+                        }
+                        tekstNaStronie.innerHTML += "<br/><hr/>";
+                    };
+                    reader.readAsText(file); 
+                }
+                
+                
+        });
+
+    </script>
+</body>
+</html>
